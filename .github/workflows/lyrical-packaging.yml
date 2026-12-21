@@ -2,11 +2,67 @@ name: Isolated Lyrical Debian validation
 on:
   push:
     branches: [validate/lyrical-packaging]
+permissions:
+  contents: read
 jobs:
   packaging:
-    uses: qualcomm-qrb-ros/qrb_ros_gh_actions/.github/workflows/ubuntu-build.yml@main
-    with:
-      ros-distro: lyrical
-      env_setup_commands: |
-        sudo apt-get install -y git-lfs
-        git lfs install
+    runs-on: ubuntu-26.04-arm
+    container: ros:lyrical
+    steps:
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git git-lfs python3-bloom python3-rosdep fakeroot debhelper dh-python
+          git lfs install
+      - uses: actions/checkout@v6.0.2
+        with:
+          path: ws/src/ros2_benchmark
+          lfs: true
+      - name: Resolve workspace dependencies and verify fixture
+        shell: bash
+        run: |
+          cd ws
+          python3 -c "from pathlib import Path; assert Path('src/ros2_benchmark/ros2_benchmark/test/pol.bag/pol.bag_0.db3').read_bytes()[:16] == b'SQLite format 3\x00'"
+          colcon list --names-only > package-names.txt
+          while IFS= read -r package_name; do
+            debian_name="ros-lyrical-${package_name//_/-}"
+            printf '%s:\n  ubuntu: [%s]\n' "$package_name" "$debian_name"
+          done < package-names.txt > workspace-dependencies.yaml
+          printf 'yaml file://%s/workspace-dependencies.yaml\n' "$PWD" | sudo tee /etc/ros/rosdep/sources.list.d/00-workspace.list
+          rosdep update
+          rosdep install -y --rosdistro lyrical --from-paths src --ignore-src
+      - name: Build source
+        shell: bash
+        run: |
+          source /opt/ros/lyrical/setup.bash
+          cd ws
+          colcon build
+      - name: Build and install strict Debian packages
+        shell: bash
+        run: |
+          source /opt/ros/lyrical/setup.bash
+          cd ws
+          package_workspace="$PWD"
+          mkdir -p debian_dir
+          colcon list -t -p > package-paths.txt
+          mapfile -t package_paths < package-paths.txt
+          shopt -s nullglob
+          for package_path in "${package_paths[@]}"; do
+            cd "$package_workspace/$package_path"
+            bloom-generate rosdebian --ros-distro lyrical -i "$(date +%s)"
+            sed -i 's/dh_auto_test || true/dh_auto_test/g' debian/rules
+            fakeroot debian/rules binary -j8
+            packages=(../*.deb)
+            test "${#packages[@]}" -gt 0
+            sudo dpkg -i "${packages[@]}"
+            mv "${packages[@]}" "$package_workspace/debian_dir/"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-debian-validation
+          include-hidden-files: true
+          path: |
+            ws/debian_dir
+            ws/log
+            ws/src/**/test_results
