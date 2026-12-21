@@ -1,0 +1,12 @@
+name: Isolated Lyrical Debian validation
+on:
+  push:
+    branches: [validate/lyrical-packaging]
+jobs:
+  packaging:
+    uses: qualcomm-qrb-ros/qrb_ros_gh_actions/.github/workflows/ubuntu-build.yml@main
+    with:
+      ros-distro: lyrical
+      env_setup_commands: |
+        sudo apt-get install -y git-lfs
+        git lfs install
