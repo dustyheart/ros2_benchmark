@@ -355,7 +355,7 @@ void DataLoaderNode::OpenRosbagFile()
     error_msg << "Could not load a rosbag file. " <<
       "\"" << rosbag_path.string() <<
       "\" does not exist";
-    RCLCPP_ERROR(get_logger(), error_msg.str().c_str());
+    RCLCPP_ERROR(get_logger(), "%s", error_msg.str().c_str());
     throw std::runtime_error(error_msg.str().c_str());
   }
 
