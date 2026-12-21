@@ -349,8 +349,8 @@ DataLoaderNode::CreateTopicMessageTimestampArrayMessageList(
 
 void DataLoaderNode::OpenRosbagFile()
 {
-  rcpputils::fs::path rosbag_path(rosbag_path_);
-  if (!rosbag_path.exists()) {
+  const std::filesystem::path rosbag_path(rosbag_path_);
+  if (!std::filesystem::exists(rosbag_path)) {
     std::stringstream error_msg;
     error_msg << "Could not load a rosbag file. " <<
       "\"" << rosbag_path.string() <<
