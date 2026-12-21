@@ -49,7 +49,7 @@ PlaybackNode::PlaybackNode(
         this, std::placeholders::_1,
         std::placeholders::_2),
       rclcpp::QoS(rclcpp::QoSInitialization::from_rmw(rmw_qos_profile_default),
-        rmw_qos_profile_default),
+      rmw_qos_profile_default),
       service_callback_group_)},
   stop_recording_service_{
     create_service<ros2_benchmark_interfaces::srv::StopRecording>(
@@ -59,7 +59,7 @@ PlaybackNode::PlaybackNode(
         this, std::placeholders::_1,
         std::placeholders::_2),
       rclcpp::QoS(rclcpp::QoSInitialization::from_rmw(rmw_qos_profile_default),
-        rmw_qos_profile_default),
+      rmw_qos_profile_default),
       service_callback_group_)},
   play_messages_service_{
     create_service<ros2_benchmark_interfaces::srv::PlayMessages>(
@@ -69,7 +69,7 @@ PlaybackNode::PlaybackNode(
         this, std::placeholders::_1,
         std::placeholders::_2),
       rclcpp::QoS(rclcpp::QoSInitialization::from_rmw(rmw_qos_profile_default),
-        rmw_qos_profile_default),
+      rmw_qos_profile_default),
       service_callback_group_)},
   max_size_(std::numeric_limits<size_t>::max()),
   data_formats_(declare_parameter<std::vector<std::string>>(
