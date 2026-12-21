@@ -180,6 +180,8 @@ class ROS2BenchmarkTest(unittest.TestCase):
         rclpy.logging.get_logger('r2b').info(
             'Wait 10 seconds for probing idle system resource utilization')
         time.sleep(10)
+        global idle_cpu_util
+        global idle_gpu_util
         try:
             resource_profiler = TegrastatsProfiler()
             rclpy.logging.get_logger('r2b').info('Probing with tegrastats resource profiler...')
